@@ -58,9 +58,9 @@ const P={up:[[1,2],[2,2.5],[3,4.5],[4,4],[5,6],[6.5,6],[8,8.5],[9,8]],down:[[1,9
 let D=P.up.map(p=>[...p]);const reg=d=>{const mx=avg(d.map(p=>p[0])),my=avg(d.map(p=>p[1]));let a=0,b=0,c=0;d.forEach(([x,y])=>{a+=(x-mx)*(y-my);b+=(x-mx)**2;c+=(y-my)**2});const B=b?a/b:0;return{r:b&&c?a/Math.sqrt(b*c):0,b:B,a:my-B*mx}};
 const corr=chart('corr',340,(w,h)=>{const X=v=>30+v/10*(w-46),Y=v=>h-32-v/10*(h-46),q=reg(D);let o=`<defs><clipPath id="cp"><rect x="30" y="14" width="${w-46}" height="${h-46}"/></clipPath></defs>`+line(30,Y(0),w-16,Y(0))+line(30,14,30,Y(0))+txt(w-16,h-10,'Money spent on ads →',0,'end')+`<text transform="translate(20 ${Y(5)}) rotate(-90)" text-anchor="middle">Sales →</text>`;
 o+=D.map(([x,y])=>line(X(x),Y(y),X(x),Y(q.a+q.b*x),'var(--a)',2,'stroke-dasharray="4 4" clip-path="url(#cp)"')).join('')+line(X(0),Y(q.a),X(10),Y(q.a+q.b*10),'var(--b)',3,'clip-path="url(#cp)"');
-return o+D.map(([x,y],i)=>`<g class="drag" data-i="${i}">${dot(X(x),Y(y),20,'transparent')}${dot(X(x),Y(y),9,'var(--a)','stroke="var(--card)" stroke-width="2"')}</g>`).join('')});
-const corT=()=>{const q=reg(D),a=Math.abs(q.r);nums('corN',[['Correlation (r)',fx(q.r)],['Share explained (r²)',fx(q.r*q.r*100,0)+'%'],['Best line',`y = ${fx(q.a,1)} ${q.b<0?'−':'+'} ${fx(Math.abs(q.b))}x`]]);$('corS').textContent=(a>.7?'Strong ':a>.4?'Medium ':a>.15?'Weak ':'Almost no straight-line ')+(a>.15?(q.r>0?'positive link: when one goes up, the other tends to go up.':'negative link: when one goes up, the other tends to go down.'):'link.')+' The dashed lines are the errors. The best line makes the total of the squared errors as small as possible.'};
-const cs=group('corB',v=>{D=P[v].map(p=>[...p]);corr();corT()},'up');drag('corr',(i,x,y)=>{const w=$('corr').clientWidth,l=v=>Math.max(0,Math.min(10,v));D[i]=[l((x-30)/(w-46)*10),l((308-y)/294*10)];corr();corT();cs('')});corT();
+const py=q.a+q.b*S.pX;o+=line(X(S.pX),Y(0),X(S.pX),Y(py),'var(--ink)',2,'clip-path="url(#cp)"')+line(X(0),Y(py),X(S.pX),Y(py),'var(--ink)',2,'clip-path="url(#cp)"')+dot(X(S.pX),Y(py),6,'var(--ink)','clip-path="url(#cp)"');return o+D.map(([x,y],i)=>`<g class="drag" data-i="${i}">${dot(X(x),Y(y),20,'transparent')}${dot(X(x),Y(y),9,'var(--a)','stroke="var(--card)" stroke-width="2"')}</g>`).join('')});
+const corT=()=>{const q=reg(D),a=Math.abs(q.r);nums('corN',[['Correlation (r)',fx(q.r)],['Share explained (r²)',fx(q.r*q.r*100,0)+'%'],['Best line',`y = ${fx(q.a,1)} ${q.b<0?'−':'+'} ${fx(Math.abs(q.b))}x`]]);$('corS').textContent=`Spend ${S.pX} on ads and the line predicts sales of ${fx(q.a+q.b*S.pX,1)}. `+(a>.7?'Strong ':a>.4?'Medium ':a>.15?'Weak ':'Almost no straight-line ')+(a>.15?(q.r>0?'positive link: when one goes up, the other tends to go up.':'negative link: when one goes up, the other tends to go down.'):'link.')};
+const cs=group('corB',v=>{D=P[v].map(p=>[...p]);corr();corT()},'up');drag('corr',(i,x,y)=>{const w=$('corr').clientWidth,l=v=>Math.max(0,Math.min(10,v));D[i]=[l((x-30)/(w-46)*10),l((308-y)/294*10)];corr();corT();cs('')});on.pX=()=>{corr();corT()};corT();
 
 // ---- rank ----
 const sn=['Samosa','Kachori','Pakora','Jalebi','Vada'];let R=[1,0,3,2,4];
@@ -122,11 +122,14 @@ bind(['f1','f2'],()=>{fch();const a=Math.max(S.f1,S.f2)**2,b=Math.min(S.f1,S.f2)
 
 // ---- ANOVA, CD, chi ----
 const adev=[[-1.3,-.5,.1,.6,1.1],[-1.1,-.7,0,.5,1.3],[-1.2,-.4,-.1,.6,1.1]],ad=()=>[60,60+S.aG,60+S.aG*.35].map((m,i)=>adev[i].map(z=>m+z*S.aS));
-const anc=chart('an',300,(w,h)=>{const d=ad(),gm=avg(d.flat()),Y=v=>h-30-(v-44)/48*(h-44),cl=['var(--a)','var(--b)','var(--c)'];let o=line(12,Y(gm),w-12,Y(gm),'var(--ink)',2,'stroke-dasharray="6 5"')+txt(12,16,'Dashed line: average of everyone',0,'start');d.forEach((g,i)=>{const x=(i+.5)*(w-24)/3+(i==2?-10:0),m=avg(g);o+=line(x-w*.08,Y(m),x+w*.08,Y(m),cl[i],5)+g.map((v,k)=>dot(x+(k%2?11:-11),Y(v),8,cl[i],'stroke="var(--card)" stroke-width="2"')).join('')+txt(x,h-8,'Method '+'ABC'[i])});return o});
-bind(['aG','aS'],()=>{anc();const d=ad(),gm=avg(d.flat()),b=sum(d.map(g=>5*(avg(g)-gm)**2))/2,e=sum(d.map(g=>sum(g.map(v=>(v-avg(g))**2))))/12,F=b/e,c=fC(2,12);meter('aM','F',F,c);$('aSay').textContent=`Between = ${fx(b,1)}, inside = ${fx(e,1)}, so F = ${fx(F)}. ${F>c?'The gaps are too big to be luck. At least one method is different.':'The gaps are small next to the scatter. No clear difference.'}`});
+let AD=ad();const anc=chart('an',300,(w,h)=>{const d=AD,gm=avg(d.flat()),Y=v=>h-30-(v-44)/48*(h-44),cl=['var(--a)','var(--b)','var(--c)'];let o=line(12,Y(gm),w-12,Y(gm),'var(--ink)',2,'stroke-dasharray="6 5"')+txt(12,16,'Dashed line: average of everyone',0,'start');d.forEach((g,i)=>{const x=(i+.5)*(w-24)/3+(i==2?-10:0),m=avg(g);o+=line(x-48,Y(m),x+48,Y(m),cl[i],5)+g.map((v,k)=>`<g class="drag" data-i="${i*5+k}">${dot(x+(k-2)*18,Y(v),17,'transparent')}${dot(x+(k-2)*18,Y(v),8,cl[i],'stroke="var(--card)" stroke-width="2"')}</g>`).join('')+txt(x,h-8,'Method '+'ABC'[i])});return o});
+const anT=()=>{anc();const d=AD,gm=avg(d.flat()),b=sum(d.map(g=>5*(avg(g)-gm)**2))/2,e=sum(d.map(g=>sum(g.map(v=>(v-avg(g))**2))))/12,F=b/e,c=fC(2,12);meter('aM','F',F,c);$('aSay').textContent=`Between = ${fx(b,1)}, inside = ${fx(e,1)}, so F = ${fx(F)}. ${F>c?'The gaps are too big to be luck. At least one method is different.':'The gaps are small next to the scatter. No clear difference.'}`;
+$('aT').innerHTML=`<table class="n"><tr><th>Source</th><th>SS</th><th>df</th><th>MS</th></tr><tr><td>Between</td><td>${fx(b*2,1)}</td><td>2</td><td>${fx(b,1)}</td></tr><tr><td>Inside</td><td>${fx(e*12,1)}</td><td>12</td><td>${fx(e,1)}</td></tr></table>`;aF=[F,c]};
+let aF=[0,0];bind(['aG','aS'],()=>{AD=ad();anT()});drag('an',(i,x,y)=>{AD[Math.floor(i/5)][i%5]=Math.max(45,Math.min(91,44+(270-y)/256*48));anT()});
 const cdv=()=>tC(3*(S.cn-1))*Math.sqrt(2*S.cE/S.cn);
-const cdch=chart('cdC',220,(w,h)=>{const L=84,X=v=>L+v/8*(w-L-20),c=cdv();let o='';[['A and B',4],['B and C',3],['A and C',1]].forEach(([n,v],i)=>{const y=40+i*52;o+=txt(L-10,y+20,n,0,'end')+`<rect x="${L}" y="${y}" width="${X(v)-L}" height="30" rx="4" fill="${v>c?'var(--a)':'var(--mut)'}"/>`+txt(X(v)+8,y+20,`${v}${v>c?' different':''}`,0,'start')});return o+line(X(Math.min(c,8)),26,X(Math.min(c,8)),h-16,'var(--ink)',3)+txt(X(Math.min(c,8)),18,'CD = '+fx(c),w)});
-bind(['cE','cn'],()=>{cdch();const c=cdv(),k=[4,3,1].filter(v=>v>c).length;$('cdS').textContent=`t for ${3*(S.cn-1)} error df = ${fx(tC(3*(S.cn-1)),3)}. ${k} of 3 pairs are really different. Less scatter or more people makes the CD smaller, so you can spot smaller gaps.`});
+const cdP=()=>[['A and B',Math.abs(S.m1-S.m2)],['B and C',Math.abs(S.m2-S.m3)],['A and C',Math.abs(S.m1-S.m3)]];
+const cdch=chart('cdC',220,(w,h)=>{const L=84,X=v=>L+v/9*(w-L-90),c=cdv();let o='';cdP().forEach(([n,v],i)=>{const y=40+i*52;o+=txt(L-10,y+20,n,0,'end')+`<rect x="${L}" y="${y}" width="${X(v)-L}" height="30" rx="4" fill="${v>c?'var(--a)':'var(--mut)'}"/>`+txt(X(v)+8,y+20,`${v}${v>c?' different':''}`,0,'start')});return o+line(X(Math.min(c,9)),26,X(Math.min(c,9)),h-16,'var(--ink)',3)+txt(X(Math.min(c,9)),18,'CD = '+fx(c),w)});
+bind(['m1','m2','m3','cE','cn'],()=>{cdch();const c=cdv(),k=cdP().filter(p=>p[1]>c).length;$('cdS').textContent=`t for ${3*(S.cn-1)} error df = ${fx(tC(3*(S.cn-1)),3)}. ${k} of 3 pairs are really different. Less scatter or more people makes the CD smaller, so you can spot smaller gaps.`});
 const chch=chart('chC',260,(w,h)=>{const m=S.xM,f=S.xW,e=(m+f)/2,O=[['Men','chai',m,e],['Men','coffee',50-m,50-e],['Women','chai',f,e],['Women','coffee',50-f,50-e]],s=(w-24)/4,Y=v=>h-50-v/50*(h-80);let o=line(12,Y(0),w-12,Y(0));O.forEach(([g,d,v,x],i)=>{const c=12+s*(i+.5),b=Math.min(s*.62,90);o+=`<rect x="${c-b/2}" y="${Y(v)}" width="${b}" height="${Y(0)-Y(v)}" fill="${d=='chai'?'var(--a)':'var(--b)'}"/><rect x="${c-b/2-6}" y="${Y(x)}" width="${b+12}" height="${Y(0)-Y(x)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="6 4"/>`+txt(c,Math.min(Y(v),Y(x))-8,'saw '+v)+txt(c,h-30,g)+txt(c,h-12,d)});return o});
 bind(['xM','xW'],()=>{chch();const m=S.xM,f=S.xW,e=(m+f)/2,q=(m-e)**2*2/e+(m-e)**2*2/(50-e);meter('xMt','χ²',q,3.841);$('xS').textContent=`Expected chai drinkers in each group: ${e}. χ² = ${fx(q)} with df = 1. ${q>3.841?'Past the line: gender and drink choice are linked.':'Not past the line: no clear link.'}`});
 
@@ -146,6 +149,109 @@ const Q=[['A few very rich families live in a village. Which average best shows 
 let done=0,ok=0;const qh=()=>$('qH').textContent=done?`${ok} right out of ${done} answered.${done==Q.length?' All done. Go back to the topics you missed.':''}`:`${Q.length} questions covering the main ideas. Tap an answer to see why.`;qh();
 $('qB').innerHTML=Q.map((q,i)=>`<div><p>${q[0]}</p><div class="btns">${q[1].map((o,j)=>`<button data-i="${i}" data-j="${j}">${o}</button>`).join('')}</div><p class="why" id="w${i}" aria-live="polite"></p></div>`).join('');
 $('qB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||$('w'+b.dataset.i).textContent)return;const q=Q[b.dataset.i],y=b.dataset.j==q[2];done++;ok+=y;b.parentNode.children[q[2]].classList.add('ok');if(!y)b.classList.add('no');$('w'+b.dataset.i).textContent=(y?'Correct. ':'Not quite. ')+q[3];qh()});
+
+
+// ================= more things to tune =================
+const say=(i,t)=>$(i+'S').textContent=t;
+const row=c=>`<tr>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`,head=c=>`<tr>${c.map(x=>`<th>${x}</th>`).join('')}</tr>`;
+const knob='stroke="var(--card)" stroke-width="2"';
+
+// histogram: grouped mean, median, mode
+let H=[5,8,15,9,3];
+const hs3=()=>{const N=sum(H),mean=sum(H.map((f,i)=>f*(i*10+5)))/N;let c=0,i=0;while(c+H[i]<N/2)c+=H[i++];const med=i*10+(N/2-c)/H[i]*10,mx=Math.max(...H),k=H.indexOf(mx),f0=H[k-1]||0,f2=H[k+1]||0,d=2*mx-f0-f2;return{N,mean,med,mode:d?k*10+(mx-f0)/d*10:k*10+5,i,c,k,f0,f2,mx,d,tie:H.filter(f=>f==mx).length>1}};
+const hist=chart('hist',330,(w,h)=>{const X=v=>16+v/50*(w-32),Y=v=>h-30-v/20*(h-104),q=hs3();let o=H.map((f,i)=>`<g class="drag" data-i="${i}"><rect x="${X(i*10)}" y="${Y(f)-14}" width="${X(10)-X(0)}" height="${Y(0)-Y(f)+14}" fill="transparent"/><rect x="${X(i*10)+1}" y="${Y(f)}" width="${X(10)-X(0)-2}" height="${Y(0)-Y(f)}" fill="var(--card)"/>${line((X(i*10)+X(i*10+10))/2-12,Y(f)+5,(X(i*10)+X(i*10+10))/2+12,Y(f)+5,'var(--mut)',4,'stroke-linecap="round"')}${txt(X(i*10+5),Y(0)-8,f)}</g>`).join('')+line(16,Y(0),w-16,Y(0));for(let v=0;v<=50;v+=10)o+=txt(X(v),h-10,''+v,w);
+[[q.mode,'Mode','var(--c)',16],[q.med,'Median','var(--b)',34],[q.mean,'Mean','var(--a)',52]].forEach(([v,n,c,y])=>o+=line(X(v),y+4,X(v),Y(0)-24,c,3,'pointer-events="none"')+txt(X(v),y,n,w));return o});
+const histU=()=>{hist();const q=hs3();$('histT').innerHTML=`<table>${row(['<b>Mean</b>',`${sum(H.map((f,i)=>f*(i*10+5)))} ÷ ${q.N} = <b>${fx(q.mean)}</b>`])}${row(['<b>Median</b>',`${q.i*10} + (${q.N/2} − ${q.c}) ÷ ${H[q.i]} × 10 = <b>${fx(q.med)}</b>`])}${row(['<b>Mode</b>',q.d?`${q.k*10} + (${q.mx} − ${q.f0}) ÷ (${2*q.mx} − ${q.f0} − ${q.f2}) × 10 = <b>${fx(q.mode)}</b>`:'all bars are equal, so no mode'])}</table>`;say('hist',q.tie?'Two or more bars are the tallest, so the mode is not clear here.':q.mean-q.med>.8?'The long side is on the right, so the mean is pulled right.':q.med-q.mean>.8?'The long side is on the left, so the mean is pulled left.':'Nearly balanced, so the mean and median almost meet.')};
+drag('hist',(i,x,y)=>{H[i]=Math.max(1,Math.min(20,Math.round((300-y)/226*20)));histU()});histU();
+
+// SD as squares
+let Z=[4,6,9,11,14,16];const sd=a=>Math.sqrt(avg(a.map(x=>(x-avg(a))**2)));
+const sqc=chart('sq',400,w=>{const u=Math.min((w-24)/20,17),x0=(w-20*u)/2,X=v=>x0+v*u,y=244,m=avg(Z),s=sd(Z);let o='';Z.forEach(v=>{const a=Math.min(X(v),X(m)),b=Math.abs(v-m)*u;o+=`<rect x="${a}" y="${y-b}" width="${b}" height="${b}" fill="var(--a)" fill-opacity=".16" stroke="var(--a)" stroke-width="1.5"/>`});
+o+=`<rect x="${X(m)}" y="${y}" width="${s*u}" height="${s*u}" fill="var(--b)" fill-opacity=".45" stroke="var(--b)" stroke-width="2"/>`+txt(X(m)-10,y+34,'Average square,',0,'end')+txt(X(m)-10,y+52,`side = SD = ${fx(s)}`,0,'end')+line(X(0),y,X(20),y)+line(X(m),y-9,X(m),y+9,'var(--ink)',4);
+return o+Z.map((v,i)=>`<g class="drag" data-i="${i}">${dot(X(v),y,18,'transparent')}${dot(X(v),y,9,'var(--a)',knob)}</g>`).join('')});
+const sqU=()=>{sqc();const m=avg(Z),t=sum(Z.map(v=>(v-m)**2));$('sqT').innerHTML=`<table class="n">${head(['Value','Distance','Squared'])}${[...Z].sort((a,b)=>a-b).map(v=>row([v,fx(v-m,1),fx((v-m)**2,1)])).join('')}${head(['Mean '+fx(m,1),'','Total '+fx(t,1)])}</table>`;say('sq',`Variance = ${fx(t,1)} ÷ 6 = ${fx(t/6)}. SD = √${fx(t/6)} = ${fx(sd(Z))}. Dots far from the mean make huge squares, so they matter most.`)};
+drag('sq',(i,x)=>{const w=$('sq').clientWidth,u=Math.min((w-24)/20,17);Z[i]=Math.max(2,Math.min(18,Math.round((x-(w-20*u)/2)/u)));sqU()});sqU();
+
+// draw your own regression line
+let best=false;const sse=(a,b)=>sum(P.up.map(([x,y])=>(y-a-b*x)**2)),bq=reg(P.up),bE=sse(bq.a,bq.b);
+const ownC=chart('own',340,(w,h)=>{const u=Math.min((w-46)/10,(h-46)/10),k=w>560?(w-46)/10:u,X=v=>30+v*k,Y=v=>h-32-v*(h-46)/10;let o=`<defs><clipPath id="co"><rect x="30" y="4" width="${w-34}" height="${h-36}"/></clipPath></defs>`+line(30,Y(0),w-10,Y(0))+line(30,10,30,Y(0));P.up.forEach(([x,y])=>{const p=S.lA+S.lB*x,s=Math.abs(Y(y)-Y(p));o+=`<rect x="${X(x)}" y="${Math.min(Y(y),Y(p))}" width="${s}" height="${s}" fill="var(--a)" fill-opacity=".2" stroke="var(--a)" clip-path="url(#co)"/>`});
+o+=line(X(0),Y(S.lA),X(10),Y(S.lA+10*S.lB),'var(--ink)',4,'clip-path="url(#co)"');if(best)o+=line(X(0),Y(bq.a),X(10),Y(bq.a+10*bq.b),'var(--b)',4,'stroke-dasharray="9 6" clip-path="url(#co)"');return o+P.up.map(([x,y])=>dot(X(x),Y(y),8,'var(--a)',knob)).join('')});
+const ownU=()=>{ownC();const e=sse(S.lA,S.lB);nums('ownN',[['Your total of squares',fx(e,1)],['Smallest possible',fx(bE,1)]]);say('own',best?`The best line is y = ${fx(bq.a,1)} + ${fx(bq.b)}x. No other line gives a smaller total. This is the "least squares" method.`:e>40?'Big squares: the line is far from the dots.':e>bE*1.1?'Getting close. Small changes now.':'Excellent. You have found the regression line by eye.')};
+bind(['lA','lB'],ownU);$('ownB').addEventListener('click',()=>{best=!best;$('ownB').setAttribute('aria-pressed',best);ownU()});
+
+// partial correlation tuner
+const pv=()=>(S.q12-S.q13*S.q23)/Math.sqrt((1-S.q13**2)*(1-S.q23**2));
+const pcal=chart('pcal',170,w=>{const X=v=>w/2+v*(w/2-20),c=Math.max(-1,Math.min(1,pv()));let o=line(X(0),30,X(0),146,'var(--mut)',2);[['Before removing 3',S.q12,'var(--mut)',42],['After removing 3',c,'var(--a)',104]].forEach(([n,v,cl,y])=>o+=txt(12,y-8,`${n}: ${fx(v)}`,0,'start')+`<rect x="${Math.min(X(0),X(v))}" y="${y}" width="${Math.abs(X(v)-X(0))}" height="26" rx="4" fill="${cl}"/>`);return o+txt(20,164,'−1',0)+txt(X(0),164,'0')+txt(w-20,164,'+1',0)});
+bind(['q12','q13','q23'],()=>{pcal();const p=pv();say('pcal',Math.abs(p)>1?'These three links cannot all be true together, so there is no valid answer. Change one of them.':`(${fx(S.q12)} − ${fx(S.q13)} × ${fx(S.q23)}) ÷ ${fx(Math.sqrt((1-S.q13**2)*(1-S.q23**2)))} = ${fx(p)}. `+(Math.abs(p)<.1?'Variable 3 explained almost the whole link.':p*S.q12<0?'The direction flipped once 3 was removed.':Math.abs(p)<Math.abs(S.q12)-.05?'Variable 3 explained part of the link.':Math.abs(p)>Math.abs(S.q12)+.05?'Variable 3 was hiding part of the link.':'Removing 3 changed very little.'))});
+
+// coin
+let co=[];const coin=chart('coin',240,(w,h)=>{const n=co.length,X=i=>44+i/Math.max(n,10)*(w-60),Y=p=>h-28-p*(h-44);let o='';[0,.5,1].forEach(p=>o+=line(44,Y(p),w-16,Y(p),'var(--mut)',1)+txt(38,Y(p)+5,p*100+'%',0,'end'));o+=line(44,Y(S.cP/100),w-16,Y(S.cP/100),'var(--b)',3,'stroke-dasharray="7 5"');let k=0;const pts=co.map((v,i)=>X(i+1).toFixed(1)+' '+Y((k+=v)/(i+1)).toFixed(1));if(n)o+=`<path d="M${pts.join('L')}" fill="none" stroke="var(--a)" stroke-width="2.5"/>`+dot(X(n),Y(k/n),6,'var(--a)');return o+txt(w-16,h-8,n+' tosses',0,'end')});
+const coinU=()=>{coin();const n=co.length,k=sum(co);say('coin',n?`${k} heads in ${n} tosses = ${fx(k/n*100,1)}%. The dashed line is the true chance, ${S.cP}%.${n<30?' Keep tossing.':''}`:'No tosses yet. Press a button.')};
+const toss=n=>{for(let i=0;i<n;i++)co.push(+(Math.random()<S.cP/100));coinU()};$('coinB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.n=='0')co=[];toss(+b.dataset.n)});on.cP=()=>{co=[];coinU()};toss(20);
+
+// Bayes
+const by=()=>{const a=S.bA*10,b=1000-a,x=a*S.b1/100,y=b*S.b2/100;return{a,b,x,y,p:x/(x+y)}};
+const bay=chart('bay',200,w=>{const q=by(),W=w-24,bar=(y,p,n,l,r)=>txt(12,y-8,n,0,'start')+`<rect x="12" y="${y}" width="${W*p-1}" height="44" rx="4" fill="var(--b)"/><rect x="${12+W*p+1}" y="${y}" width="${W*(1-p)-1}" height="44" rx="4" fill="var(--a)"/>`+(W*p>60?`<text x="22" y="${y+27}" style="fill:var(--card)">${l}</text>`:'')+(W*(1-p)>60?`<text x="${w-22}" y="${y+27}" text-anchor="end" style="fill:var(--card)">${r}</text>`:'');return bar(28,q.a/1000,'All 1,000 bulbs','A: '+q.a,'B: '+q.b)+bar(120,q.p,'Only the bad ones','A: '+fx(q.x,q.x%1?1:0),'B: '+fx(q.y,q.y%1?1:0))+txt(12,190,'',0,'start')});
+bind(['bA','b1','b2'],()=>{bay();const q=by(),g=n=>fx(n,n%1?1:0);say('bay',`P(from A, given bad) = ${g(q.x)} ÷ ${g(q.x+q.y)} = ${fx(q.p,3)}. P(from B, given bad) = ${fx(1-q.p,3)}. A made ${S.bA}% of all bulbs but ${fx(q.p*100,0)}% of the bad ones.`)});
+
+// sample averages (simulated)
+let sm=[];const draw400=()=>{sm=Array.from({length:400},()=>{let t=0;for(let i=0;i<S.sN;i++)t-=20*Math.log(1-Math.random());return t/S.sN})};
+const clt=chart('clt',260,(w,h)=>{const B=Array(30).fill(0);sm.forEach(v=>B[Math.min(29,Math.floor(v/2))]++);const mx=Math.max(...B),X=v=>14+v/60*(w-28),Y=c=>h-30-c/mx*(h-64);let o=B.map((c,i)=>`<rect x="${X(i*2)+1}" y="${Y(c)}" width="${X(2)-X(0)-2}" height="${Y(0)-Y(c)}" rx="2" fill="var(--a)"/>`).join('')+line(14,Y(0),w-14,Y(0))+line(X(20),22,X(20),Y(0),'var(--ink)',3)+txt(X(20),15,'True average ₹20 thousand',w);[0,20,40].forEach(v=>o+=txt(X(v),h-10,'₹'+v+'k',w));return o+txt(w-14,h-10,'₹60k or more',0,'end')});
+const cltU=()=>{clt();const m=avg(sm),s=Math.sqrt(avg(sm.map(v=>(v-m)**2)));say('clt',`Simulated. Usual miss (standard error) = ₹${fx(s,1)} thousand. `+(S.sN<4?'With tiny samples the averages are all over the place and lean right, like incomes do.':S.sN<25?'The averages start gathering around the truth.':'Now it is a narrow bell shape, even though incomes themselves are lopsided. This is the central limit theorem.'))};
+bind(['sN'],()=>{draw400();cltU()});$('cltB').addEventListener('click',()=>{draw400();cltU()});
+
+// type I, type II, power
+const pc=1.6449,ps=()=>S.pE*Math.sqrt(S.pN)/6,pw=()=>zUp(pc-ps());
+const pow=chart('pow',260,(w,h)=>{const d=ps(),A=-3.5,B=Math.max(6,d+3.5),X=x=>12+(x-A)/(B-A)*(w-24),Y=y=>h-14-y/.42*(h-70),g=x=>np(x-d);return area(g,A,pc,X,Y,'var(--c)',.55)+area(np,pc,B,X,Y,'var(--a)')+stroke(np,A,B,X,Y,'var(--ink)')+stroke(g,A,B,X,Y,'var(--c)')+line(12,Y(0),w-12,Y(0))+line(X(pc),30,X(pc),Y(0),'var(--ink)',3,'stroke-dasharray="6 5"')+txt(X(pc)-8,18,'← do not reject',0,'end')+txt(X(pc)+8,18,'reject H₀ →',0,'start')});
+bind(['pE','pN'],()=>{pow();const p=pw();say('pow',S.pE==0?'There is no real change, so any rejection is a false alarm (Type I, pink). It happens 5% of the time.':`Pink = false alarm (Type I), fixed at 5%. Purple = missing a real change (Type II) = ${fx((1-p)*100,0)}%. Chance of catching it (power) = ${fx(p*100,0)}%.`)});
+
+// two-sample t
+let G=[[42,48,50,55,58,63],[50,52,58,62,65,70]];const v1=a=>sum(a.map(x=>(x-avg(a))**2))/(a.length-1);
+const tv=()=>{const s=Math.sqrt((v1(G[0])+v1(G[1]))/2)*Math.sqrt(1/3);return s?Math.abs(avg(G[0])-avg(G[1]))/s:0};
+const t2c=chart('t2',210,w=>{const X=v=>24+v/100*(w-48);let o='';G.forEach((g,i)=>{const y=60+i*82,c=['var(--a)','var(--b)'][i];o+=txt(12,y-32,`Class ${'AB'[i]}: average ${fx(avg(g),1)}`,0,'start')+line(X(0),y,X(100),y,'var(--mut)',1)+line(X(avg(g)),y-20,X(avg(g)),y+20,c,5)+g.map((v,k)=>`<g class="drag" data-i="${i*6+k}">${dot(X(v),y,18,'transparent')}${dot(X(v),y,9,c,knob)}</g>`).join('')});return o+txt(24,198,'0 marks',0,'start')+txt(w-24,198,'100 marks',0,'end')});
+const t2U=()=>{t2c();const t=tv(),c=tC(10);meter('t2M','t',t,c);say('t2',`Gap = ${fx(Math.abs(avg(G[0])-avg(G[1])),1)} marks, df = 6 + 6 − 2 = 10. ${t>c?'Past the line: the two classes are really different.':'Not past the line: the gap could be luck.'}`)};
+drag('t2',(i,x)=>{const w=$('t2').clientWidth;G[Math.floor(i/6)][i%6]=Math.max(0,Math.min(100,Math.round((x-24)/(w-48)*100)));t2U()});t2U();
+
+// die
+let dc=[8,12,9,11,6,14],dn=60;const dv=()=>sum(dc.map(o=>(o-dn/6)**2/(dn/6)));
+const die=chart('die',240,(w,h)=>{const m=Math.max(...dc,dn/3),Y=v=>h-30-v/m*(h-60),s=(w-24)/6;return dc.map((v,i)=>{const c=12+s*(i+.5),b=Math.min(s*.62,80);return`<rect x="${c-b/2}" y="${Y(v)}" width="${b}" height="${Y(0)-Y(v)}" rx="4" fill="${i==5?'var(--a)':'var(--b)'}"/>`+txt(c,Y(v)-7,''+v)+txt(c,h-10,'Face '+(i+1))}).join('')+line(12,Y(0),w-12,Y(0))+line(12,Y(dn/6),w-12,Y(dn/6),'var(--ink)',2,'stroke-dasharray="6 5"')});
+const dieU=()=>{die();const q=dv(),c=11.07;meter('dieM','χ²',q,c);say('die',`${dn} rolls, so expect ${dn/6} of each face (dashed line). ${q>c?'Past the line: the test says this die is not fair.':'Not past the line: these gaps could be luck.'}${S.dL&&q<=c?' The die is loaded, but the test missed it. That is a Type II error.':!S.dL&&q>c?' But the die is fair! This is a Type I error, a false alarm.':''}`)};
+const roll=n=>{dn=n;dc=Array(6).fill(0);for(let i=0;i<n;i++)dc[Math.random()<S.dL/100?5:Math.floor(Math.random()*6)]++;dieU()};on.dL=()=>roll(dn);$('dieB').addEventListener('click',e=>{const b=e.target.closest('button');b&&roll(+b.dataset.n)});dieU();
+
+// your own numbers
+const parse=t=>(t.replace(/−/g,'-').match(/-?\d*\.?\d+/g)||[]).map(Number).filter(Number.isFinite).slice(0,200),qt=(s,p)=>{const k=Math.max(1,Math.min(s.length,(s.length+1)*p)),i=Math.floor(k);return s[i-1]+(k-i)*((s[i]??s[i-1])-s[i-1])},rkO=a=>a.map(v=>a.filter(u=>u<v).length+(a.filter(u=>u==v).length+1)/2);
+const my=()=>{const x=parse($('yX').value),y=parse($('yY').value);return{x,y,two:x.length>1&&x.length==y.length}};
+const mine=chart('mine',()=>my().two?300:150,(w,h)=>{const{x,y,two}=my();if(!x.length)return'';const rg=a=>{const l=Math.min(...a),u=Math.max(...a),p=(u-l||1)*.08;return[l-p,u+p]},[a,b]=rg(x),X=v=>30+(v-a)/(b-a)*(w-50);if(two){const[c,d]=rg(y),Y=v=>h-28-(v-c)/(d-c)*(h-44),q=reg(x.map((v,i)=>[v,y[i]]));return`<defs><clipPath id="cm"><rect x="24" y="4" width="${w-30}" height="${h-30}"/></clipPath></defs>`+line(24,h-24,w-8,h-24)+line(24,8,24,h-24)+line(X(a),Y(q.a+q.b*a),X(b),Y(q.a+q.b*b),'var(--b)',3,'clip-path="url(#cm)"')+x.map((v,i)=>dot(X(v),Y(y[i]),8,'var(--a)',knob)).join('')+txt(w-10,h-6,'x →',0,'end')+txt(10,18,'y',0)}
+const n={},m=avg(x),s=sd(x);return`<rect x="${X(m-s)}" y="36" width="${X(m+s)-X(m-s)}" height="76" fill="var(--card)"/>`+line(24,112,w-8,112)+line(X(m),24,X(m),112,'var(--ink)',3)+txt(X(m),16,'Mean',w)+x.map(v=>{n[v]=(n[v]||0)+1;return dot(X(v),112-(n[v]-1)*17,8,'var(--a)',knob)}).join('')+txt(X(m),136,'White band: one SD each side',w)});
+const mineU=()=>{mine();const{x,y,two}=my();if(!x.length){$('mineN').innerHTML='';return say('mine','Type some numbers with commas or spaces between them.')}const s=[...x].sort((a,b)=>a-b),n=s.length,m=avg(s),q=sd(s),md=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2,c={};s.forEach(v=>c[v]=(c[v]||0)+1);const mx=Math.max(...Object.values(c)),mo=mx==1?'none':s.filter((v,i)=>c[v]==mx&&s.indexOf(v)==i).slice(0,3).join(', ');const o=[['How many',n],['Mean of x',fx(m)],['Median',fx(md)],['Mode',mo],['Range',fx(s[n-1]-s[0])],['Quartile deviation',fx((qt(s,.75)-qt(s,.25))/2)],['SD (÷ n)',fx(q)]];if(n>1)o.push(['SD (÷ n − 1)',fx(Math.sqrt(v1(s)))]);if(m>0)o.push(['CV',fx(q/m*100,1)+'%']);if(q){o.push(['Skewness (Pearson)',fx(3*(m-md)/q)],['Kurtosis β₂',fx(avg(s.map(v=>(v-m)**4))/q**4)])}
+if(two){const r=reg(x.map((v,i)=>[v,y[i]])),a=rkO(x),b=rkO(y);if(q&&sd(y))o.push(['Correlation r',fx(r.r)],['Rank correlation ρ',fx(reg(a.map((v,i)=>[v,b[i]])).r)],['Line',`y = ${fx(r.a)} ${r.b<0?'−':'+'} ${fx(Math.abs(r.b))}x`])}nums('mineN',o);say('mine',y.length&&!two?`The two lists need the same length. You have ${x.length} and ${y.length}, so only the first list is used.`:two?'The first results are for list x. Correlation and the line use both lists.':'')};
+['yX','yY'].forEach(i=>$(i).addEventListener('input',mineU));$('yB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('yX').value=b.dataset.x;$('yY').value=b.dataset.y;mineU()});mineU();
+
+// ---- challenges: [id of the text they follow, words, test] ----
+const GL=[['heroS','Push the mean to ₹50 or more while the median stays at ₹20 or less.',()=>{const s=stat();return s.mean>=50&&s.med<=20}],
+['histS','Make the median at least 2 marks bigger than the mean.',()=>{const q=hs3();return q.med-q.mean>=2}],
+['sqS','Bring the SD down to exactly 0. What must be true about the dots?',()=>sd(Z)<1e-9],
+['dispS','Make Stall B more consistent than Stall A.',()=>S.dS<5],
+['skewS','Make the mean, median and mode meet at one point.',()=>Math.abs(S.skS)<.15],
+['corS','Press "Move together", then drag only one dot until r falls below 0.5. One odd value can spoil r.',()=>D.filter((d,i)=>d[0]==P.up[i][0]&&d[1]==P.up[i][1]).length==7&&reg(D).r<.5],
+['ownS','Get your total within 10% of the smallest possible.',()=>sse(S.lA,S.lB)<=bE*1.1],
+['rankS','Arrange Judge B so that ρ is exactly 0.',()=>sum(sn.map((_,i)=>(i-R.indexOf(i))**2))==20],
+['pcalS','Keep the first link positive, but make the answer negative after removing 3.',()=>S.q12>0&&pv()<0&&pv()>=-1],
+['cnt','Find an n and r that give exactly 60 permutations.',()=>S.cN==5&&S.cR==3],
+['probS','Make chai and samosa independent: both = chai × samosa ÷ 100.',()=>S.pC>0&&S.pA<100&&S.pB<100&&S.pC*100==S.pA*S.pB],
+['bayS','Make a bad bulb more likely to come from machine A.',()=>by().p>.5],
+['hypS','Two-tailed: find a result that is rejected at 10% but not at 5%.',()=>Math.abs(S.hZ)>1.645&&Math.abs(S.hZ)<1.96&&tl==2],
+['powS','Keep the real change at 2 or less and raise the power above 80%.',()=>S.pE>0&&S.pE<=2&&pw()>.8],
+['zS','Your average is only 1 g away from the claim. Still get it rejected.',()=>Math.abs(S.zM-100)==1&&Math.sqrt(S.zN)/6>1.96],
+['t2S','Drag students until the two classes are really different.',()=>tv()>tC(10)],
+['aSay','Keep the gap slider at 7 or more, but make F fall below the line.',()=>S.aG>=7&&aF[0]<aF[1]],
+['cdS','Make all three pairs really different.',()=>cdP().every(p=>p[1]>cdv())],
+['xS','Make χ² exactly 0. What does that mean?',()=>S.xM==S.xW],
+['dieS','Load the die until the test catches it.',()=>S.dL>0&&dv()>11.07]];
+GL.forEach((g,i)=>{const p=document.createElement('p');p.className='goal';p.innerHTML='<b>Challenge:</b> '+g[1];$(g[0]).after(p);g.p=p});
+const cnt=()=>{const n=GL.filter(g=>g.ok).length;$('gC').textContent=`Challenges solved: ${n} of ${GL.length}. Look for the dashed boxes.`};cnt();
+const chk=()=>setTimeout(()=>GL.forEach(g=>{if(!g.ok&&g[2]()){g.ok=1;g.p.classList.add('done');g.p.querySelector('b').textContent='Solved ✓';cnt()}}),0);
+['input','click','pointerup','keydown'].forEach(e=>document.addEventListener(e,chk));
 
 const last={};const ro=new ResizeObserver(es=>es.forEach(e=>{const w=Math.round(e.contentRect.width),i=e.target.id;if(last[i]!=w){last[i]=w;draws[i]()}}));Object.keys(draws).forEach(i=>ro.observe($(i)));
 }
